@@ -144,7 +144,7 @@
   let EDP = {};
   function settle() { const U = H.U(); for (const k in EDP) U[k] = Object.assign({}, U[k] && !U[k].sp ? { as: U[k].as } : {}, EDP[k]); if (window.__ppl106) try { window.__ppl106(PPL); } catch (e) { console.warn('ppl', e); } if (SYS) { LAST = snapAll(); try { window.__clean82 && window.__clean82(); window.__fill83 && window.__fill83(); } catch (e) {} } else { try { window.__clean82 && window.__clean82(); window.__fill83 && window.__fill83(); } catch (e) {} LAST = snapAll(); } }
   let PPL = null;
-  function meta(x) { if (x.demo) window.__demo107 = x.demo; if (x.edp) EDP = x.edp; if (x.fu) window.__fu106 = x.fu; if (x.ppl) PPL = window.__roles106 = x.ppl; if (x.pol) POL = x.pol; if (x.spo) SPO = x.spo; if (x.roles) window.__myroles106 = x.roles; }
+  function meta(x) { if (x.demo) window.__demo107 = x.demo; if (x.edp) EDP = x.edp; if (x.fu) window.__fu106 = x.fu; if (x.ppl) PPL = window.__roles106 = x.ppl; if (x.pol) POL = window.__pol111 = x.pol; if (x.spo) SPO = x.spo; if (x.roles) window.__myroles106 = x.roles; }
   const typing = () => { const a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName); };
   async function pull(force) {
     if (busy && !force) return; const r = await sb.rpc('isnad_p_load'); if (r.error) return;
