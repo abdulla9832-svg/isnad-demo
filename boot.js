@@ -166,7 +166,7 @@
     busy = true; dot('saving');
     const { data, error } = await sb.rpc('isnad_p_sync', { d, acting: (H.getMe && H.getMe()) || null });
     busy = false;
-    if (error) { if (/OLD/.test(error.message)) { const r = await sb.rpc('isnad_p_load'); if (r.error) { location.reload(); return; } P2 = false; VERS = r.data.vers || {}; rebase(r.data.state, d); H.render(); schedule(); return; } dot('err'); H.toast && H.toast('تعذّر الحفظ: ' + (error.message || '') + '. تعديلك باقٍ في الصفحة، ويُعاد حفظه بعد قليل.'); setTimeout(schedule, 8000); return; }
+    if (error) { if (/OLD/.test(error.message)) { const r = await sb.rpc('isnad_p_load'); if (r.error) { location.reload(); return; } P2 = false; VERS = r.data.vers || {}; rebase(r.data.state, d); H.render(); schedule(); return; } if (isLost(error)) return relogin(); dot('err'); H.toast && H.toast('تعذّر الحفظ: ' + (error.message || '') + '. تعديلك باقٍ في الصفحة، ويُعاد حفظه بعد قليل.'); setTimeout(schedule, 8000); return; }
     if (data.sandbox) { commit(d, at); dot('ok'); return; }
     if (data.denied) {
       VERS = data.vers || VERS; meta(data); rebase(data.state, null); H.render(); dot('ok');
@@ -189,6 +189,31 @@
     if (pending) { pending = false; schedule(); }
   }
 
+  // ===== انتهاء تسجيل الدخول والصفحة مفتوحة: يدخل صاحبها من مكانه، ويبقى تعديله =====
+  let lostDlg = null, leaving = false, lostSeen = false, snooze = 0, snT = null;
+  const isLost = e => !!e && (/permission denied for function|JWT|NOAUTH/i.test(e.message || '') || e.code === 'PGRST301' || e.code === 'PGRST303');
+  function relogin() {
+    if (lostDlg || leaving || !ME) return; const w = snooze - Date.now(); if (w > 0) { dot('err'); clearTimeout(snT); snT = setTimeout(relogin, w); return; } clearTimeout(timer); timer = null; dot('err');
+    const dl = lostDlg = document.createElement('dialog'); dl.id = 'relog'; dl.setAttribute('aria-labelledby', 'rlt');
+    dl.innerHTML = `<form><h3 id="rlt">انتهى تسجيل دخولك</h3><p>سجّل الدخول من جديد ليُحفظ تعديلك. ما كتبته باقٍ في الصفحة.</p>
+      <label>اسم المستخدم أو البريد<input id="rle" type="text" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+      <label>كلمة المرور<input id="rlp" type="password" autocomplete="current-password" required></label>
+      <p class="gerr" id="rlx" role="alert"></p><button class="gbtn">دخول</button><button type="button" class="glink" id="rlc">إخفاء النافذة دقيقتين</button></form>`;
+    document.body.appendChild(dl); dl.showModal();
+    dl.onclose = () => { dl.remove(); if (lostDlg === dl) lostDlg = null; };
+    dl.querySelector('#rlc').onclick = () => { snooze = Date.now() + 120000; dl.close(); relogin(); };
+    dl.querySelector('form').onsubmit = async e => {
+      e.preventDefault(); const b = dl.querySelector('.gbtn'), x = dl.querySelector('#rlx'), bad = m => { x.textContent = m; b.disabled = false; b.textContent = 'دخول'; };
+      b.disabled = true; b.textContent = 'جارٍ الدخول…'; x.textContent = '';
+      let login = dl.querySelector('#rle').value.trim().toLowerCase(); if (login.indexOf('@') === -1) login += '@iau.edu.sa';
+      const { data, error } = await sb.auth.signInWithPassword({ email: login, password: dl.querySelector('#rlp').value });
+      if (error) return bad(/fetch|network/i.test(error.message || '') ? 'تعذّر الاتصال. تأكد من الإنترنت وأعد المحاولة.' : 'اسم المستخدم أو كلمة المرور غير صحيحة.');
+      // حساب آخر: لا يُحفظ تعديل شخص باسم غيره
+      if (data.user.id !== UID) { leaving = true; location.reload(); return; }
+      snooze = 0; clearTimeout(snT); lostSeen = false; dl.close(); dot('ok'); H.toast && H.toast('عدت إلى حسابك، ويُحفظ تعديلك الآن.'); schedule();
+    };
+  }
+
   // ===== الحفظ: بعد كل ضغطة أو كتابة، يُرسل ما تغيّر فقط =====
   function schedule() { clearTimeout(timer); timer = setTimeout(save, 700); }
   async function save() {
@@ -203,6 +228,7 @@
     const { data, error } = await sb.rpc('isnad_p_save', { patch, vers, acting: (H.getMe && H.getMe()) || null });
     busy = false;
     if (error && /أعد فتح الصفحة/.test(error.message || '')) return upgrade();
+    if (isLost(error)) return relogin();
     if (error) { dot('err'); H.toast && H.toast('تعذّر الحفظ: ' + (error.message || '')); return; }
     if (data.conflict) {
       // غيّر شخص آخر البيانات نفسها في اللحظة نفسها: نأخذ نسخته ونُبلغ المستخدم
@@ -228,7 +254,7 @@
     if (!ME || busy || document.hidden) return;
     const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
     if (document.querySelector('dialog[open]')) return;
-    const { data } = await sb.rpc('isnad_p_vers'); if (!data) return;
+    const { data, error: ve } = await sb.rpc('isnad_p_vers'); if (isLost(ve)) { if (!lostSeen) { lostSeen = true; relogin(); } return; } lostSeen = false; if (!data) return;
     const changed = Object.keys(data).filter(k => data[k] !== VERS[k]);
     if (!changed.length) return;
     if (P2) return pull();
@@ -389,7 +415,7 @@
     bar = document.createElement('div'); bar.id = 'acct';
     bar.innerHTML = `<span>${esc(data.name)}</span>${data.admin ? '<button id="ademo">بيانات العرض</button><button id="amap">ربط الحسابات</button><a href="admin/">إضافة مستخدمين</a>' : ''}<button id="aout">خروج</button>`;
     const aside = document.querySelector('aside'); (aside || document.body).appendChild(bar);
-    bar.querySelector('#aout').onclick = async () => { await save(); await sb.auth.signOut(); location.reload(); };
+    bar.querySelector('#aout').onclick = async () => { leaving = true; await save(); await sb.auth.signOut(); location.reload(); };
     const m = bar.querySelector('#amap'); if (m) m.onclick = mapDialog; const q = bar.querySelector('#ademo'); if (q) q.onclick = demoDialog;
   }
   // إعادة ضبط بيانات العرض: لمدير المنصة وحده، والخادم يتحقق
@@ -423,11 +449,11 @@
   // غير المدير لا يبدّل شخصيته: «الخروج» داخل المنصة خروج حقيقي، والجولة والتبديل مغلقان
   document.addEventListener('click', async e => {
     if (!ME) return;
-    if (e.target.closest('[data-logout]') && !ME.admin) { e.preventDefault(); e.stopImmediatePropagation(); await save(); await sb.auth.signOut(); location.reload(); return; }
+    if (e.target.closest('[data-logout]') && !ME.admin) { e.preventDefault(); e.stopImmediatePropagation(); leaving = true; await save(); await sb.auth.signOut(); location.reload(); return; }
     if (!ME.admin && e.target.closest('[data-tour],[data-login]')) { e.preventDefault(); e.stopImmediatePropagation(); H.toast && H.toast('التبديل بين الحسابات لمدير المنصة فقط.'); }
   }, true);
 
-  sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') newPassword('اكتب كلمة المرور الجديدة.'); });
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') newPassword('اكتب كلمة المرور الجديدة.'); if (ev === 'SIGNED_OUT') setTimeout(relogin, 0); });
   pickNames();
   if (!/type=recovery/.test(location.hash)) start();
 })();
