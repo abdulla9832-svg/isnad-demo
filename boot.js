@@ -247,6 +247,9 @@
     if (pending) { pending = false; schedule(); }
   }
   ['click', 'change', 'input', 'submit', 'keyup', 'drop'].forEach(ev => document.addEventListener(ev, () => schedule(), true));
+  // معالجات بعض الأزرار توقف حدث الضغط قبل أن يصل إلى المستمع أعلاه، فيُجدول الحفظ من رفع المؤشر أيضًا
+  ['pointerup', 'keydown'].forEach(ev => window.addEventListener(ev, () => schedule(), true));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && timer) { clearTimeout(timer); save(); } });
   window.addEventListener('beforeunload', e => { if (busy || timer) { save(); } });
 
   // ===== التحديث من الآخرين: كل ٤٠ ثانية، إن لم يكن المستخدم يكتب =====
