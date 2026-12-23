@@ -252,11 +252,16 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && timer) { clearTimeout(timer); save(); } });
   window.addEventListener('beforeunload', e => { if (busy || timer) { save(); } });
 
+  let dirty = null, dirtyAt = 0;
+  document.addEventListener('input', e => { const f = e.target.closest && e.target.closest('#main form'); if (f && e.target.type !== 'search') { dirty = f; dirtyAt = Date.now(); } }, true);
+  window.addEventListener('hashchange', () => { dirty = null; }, true);
+  window.addEventListener('submit', () => { const t = Date.now(); setTimeout(() => { if (dirtyAt <= t) dirty = null; }, 1500); }, true);
   // ===== التحديث من الآخرين: كل ٤٠ ثانية، إن لم يكن المستخدم يكتب =====
   setInterval(async () => {
     if (!ME || busy || document.hidden) return;
     const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
     if (document.querySelector('dialog[open]')) return;
+    if (dirty && dirty.isConnected && Date.now() - dirtyAt < 15 * 60000) return; // نموذج لم يُرسل بعد: لا يُعاد رسم الصفحة فوقه
     const { data, error: ve } = await sb.rpc('isnad_p_vers'); if (isLost(ve)) { if (!lostSeen) { lostSeen = true; relogin(); } return; } lostSeen = false; if (!data) return;
     const changed = Object.keys(data).filter(k => data[k] !== VERS[k]);
     if (!changed.length) return;
