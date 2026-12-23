@@ -13,8 +13,8 @@
     const p = typeof u === 'string' ? u.split('?')[0] : '';
     if (!/^(records|docs)\//.test(p)) return rawFetch(u, o);
     if (((window.__demo107 || {}).held || []).includes(p.replace(/\.\w+$/, ''))) { setTimeout(() => H.toast && H.toast('هذا الملف معزول قيد التحقق، ولا يُفتح في العرض.'), 150); return new Response(null, { status: 423 }); }
-    // المحاضر والقرارات: من المخزن الخاص، ولا يفتحها إلا أهل الجهة أو القسم
-    if (/^records\//.test(p)) { const g = await sb.storage.from('files').download(p); return g.error || !g.data ? new Response(null, { status: 404 }) : new Response(g.data, { headers: { 'Content-Type': g.data.type || 'application/octet-stream' } }); }
+    // المحاضر والقرارات والدليلان: من المخزن الخاص، والمحاضر لا يفتحها إلا أهل الجهة أو القسم
+    if (/^records\/|^docs\/(quality|exam-forms)-guide\./.test(p)) { const g = await sb.storage.from('files').download(p); return g.error || !g.data ? new Response(null, { status: 404 }) : new Response(g.data, { headers: { 'Content-Type': g.data.type || 'application/octet-stream' } }); }
     const name = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(p)))].slice(0, 10).map(x => x.toString(16).padStart(2, '0')).join('');
     const [r, k] = await Promise.all([rawFetch('files/' + name + '.bin'), sb.rpc('isnad_app_key')]);
     if (!r.ok || k.error) return new Response(null, { status: 404 });
@@ -288,7 +288,7 @@
       const r = await sb.rpc('isnad_pf_add', { fpath: path, fname: f.name, fsize: f.size, fmime: f.type || null, fctx: ctx });
       if (r.error) { dot('err'); H.toast && H.toast('تعذّر تسجيل الملف.'); continue; }
       FILES.push({ path, name: f.name, size: f.size, ctx, by: ME.key, at: new Date().toISOString(), del: P2 });
-      dot('ok'); H.toast && H.toast('رُفع الملف: ' + f.name);
+      dot('ok'); H.toast && H.toast('رُفع الملف: ' + f.name); window.dispatchEvent(new CustomEvent('isnad-file', { detail: { path, name: f.name, ctx } }));
       linkSoon();
     }
   }, true);
@@ -323,7 +323,7 @@
     const a = e.target.closest('a.isf'); if (!a) return;
     e.preventDefault(); e.stopImmediatePropagation();
     const w = window.open('', '_blank');
-    const { data, error } = await sb.storage.from('isnad-proto').createSignedUrl(a.dataset.isf, 600);
+    const { data, error } = await sb.storage.from('isnad-proto').createSignedUrl(a.dataset.isf, 600, a.dataset.isfdl ? { download: a.dataset.isfdl } : undefined);
     if (error || !data) { if (w) w.close(); H.toast && H.toast('تعذّر فتح الملف.'); return; }
     if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
   }, true);
