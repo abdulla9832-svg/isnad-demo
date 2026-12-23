@@ -1,0 +1,60 @@
+/* هوية منصة إسناد — النموذج ١: مؤسسي دافئ. كل الألوان والخطوط والمسافات والزوايا هنا فقط. */
+:root{
+  color-scheme:light dark;
+
+  /* الألوان الثلاثة */
+  --ink:#1F3354;          /* كحلي حبري — الأساسي */
+  --sand:#F3EFE7;         /* حجري دافئ — المساند */
+  --teal:#1E7F73;         /* تركوازي — المميز، للزر الرئيسي وحده */
+
+  /* مشتقات */
+  --ink-2:#2E4670; --ink-soft:#E4E9F1; --on-ink:#FFFFFF; --on-ink-2:#C9D4E5;
+  --teal-hover:#17665C; --teal-soft:#E3F1EE; --on-teal:#FFFFFF;
+
+  /* الأسطح والنصوص */
+  --page:#FAF8F4; --surface:#FFFFFF; --surface-2:var(--sand);
+  --line:#E6E0D4; --line-strong:#D3CABA;
+  --text:#1B2230; --text-2:#545D6E; --text-3:#6E7686;
+
+  /* ألوان الحالات (وظيفية، تصاحبها كلمة دائمًا) */
+  --late:#9B1C14; --late-bg:#FCE7E4;
+  --wait:#7A4A00; --wait-bg:#FBEDD6;
+  --done:#17665C; --done-bg:#E3F1EE;
+  --inbox:#2C4F7C; --inbox-bg:#E7EEF7;
+  --muted-bg:#EFEBE3;
+
+  /* الخط */
+  --font:'IBM Plex Sans Arabic',Tahoma,'Segoe UI',sans-serif;
+  --fs-xs:13px; --fs-sm:14px; --fs-base:16px; --fs-lg:18px; --fs-xl:22px; --fs-2xl:28px; --fs-3xl:34px;
+  --lh-body:1.7; --lh-title:1.3;
+  --w-regular:400; --w-medium:500; --w-bold:700;
+
+  /* المسافات */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px;
+
+  /* الزوايا والظلال */
+  --r-sm:8px; --r-md:12px; --r-lg:16px; --r-pill:999px;
+  --shadow:0 1px 2px rgba(20,30,50,.06),0 2px 8px rgba(20,30,50,.04);
+  --focus:0 0 0 3px rgba(30,127,115,.35);
+
+  /* المقاسات */
+  --tap:44px; --content:1180px; --side:264px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --ink:#172540; --ink-2:#22345A; --ink-soft:#1E2B42; --on-ink-2:#A9B8CE;
+  --teal:#2E9E8F; --teal-hover:#38B2A2; --teal-soft:#16332F;
+  --page:#0F1620; --surface:#172131; --surface-2:#1B2635; --line:#263246; --line-strong:#334159;
+  --text:#E8ECF2; --text-2:#AEB8C7; --text-3:#8D98AA;
+  --late:#FF9A8F; --late-bg:#3A1C1A; --wait:#F2C27A; --wait-bg:#3A2D14; --done:#6FD3C4; --done-bg:#163330; --inbox:#9CC1EC; --inbox-bg:#18283D; --muted-bg:#1E2837;
+  --shadow:none;
+}}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --ink:#172540; --ink-2:#22345A; --ink-soft:#1E2B42; --on-ink-2:#A9B8CE;
+  --teal:#2E9E8F; --teal-hover:#38B2A2; --teal-soft:#16332F;
+  --page:#0F1620; --surface:#172131; --surface-2:#1B2635; --line:#263246; --line-strong:#334159;
+  --text:#E8ECF2; --text-2:#AEB8C7; --text-3:#8D98AA;
+  --late:#FF9A8F; --late-bg:#3A1C1A; --wait:#F2C27A; --wait-bg:#3A2D14; --done:#6FD3C4; --done-bg:#163330; --inbox:#9CC1EC; --inbox-bg:#18283D; --muted-bg:#1E2837;
+  --shadow:none;
+}
+:root[data-theme=light]{color-scheme:light}
