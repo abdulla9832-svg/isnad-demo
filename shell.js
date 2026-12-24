@@ -1,7 +1,7 @@
 /* منصة إسناد — شاشة الدخول العامة.
    المنصة وبياناتها مشفّرة في app.bin، ولا يصل مفتاحها من قاعدة البيانات إلا لحساب مفعّل. */
 (function () {
-  const APP = 'app.bin?v=d77e4ef70ef2';
+  const APP = 'app.bin?v=660721f63ade';
   const cfg = window.APP_CONFIG || {};
   const recovery = /type=recovery/.test(location.hash);
   const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
