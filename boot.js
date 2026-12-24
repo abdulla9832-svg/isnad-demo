@@ -123,6 +123,15 @@
       else if (e.t === 'v') SRV[k] = CL(e.v[1]);
     }
   }
+  // وقّع زميلان في اللحظة نفسها: يُضاف توقيع كل واحد إلى ما حُفظ قبله، ما دام نص المحضر لم يتغير
+  function mine113(k, o, x, s) {
+    if (!o || !s || !(k === 'MT' || k === 'CIRC')) return null; const OWN = ['sig', 'fx', 'esc', 'rsvp', 'votes'], SIDE = OWN.concat('fxr', 'escr', 'rm'), cn = y => canon(y === undefined ? null : y);
+    const ks = new Set([...Object.keys(o), ...Object.keys(x)]); for (const f of ks) if (!OWN.includes(f) && cn(o[f]) !== cn(x[f])) return null;
+    for (const f of new Set([...Object.keys(o), ...Object.keys(s)])) if (!SIDE.includes(f) && cn(o[f]) !== cn(s[f])) return null;
+    const r = CL(s); let n = 0;
+    for (const f of OWN) { const a = o[f] || {}, b = x[f] || {}; for (const u of new Set([...Object.keys(a), ...Object.keys(b)])) if (cn(a[u]) !== cn(b[u])) { r[f] = r[f] || {}; if (b[u] === undefined) delete r[f][u]; else r[f][u] = CL(b[u]); n++; } }
+    return n ? r : null;
+  }
   // نسخة جديدة من الخادم، ثم تُعاد فوقها تعديلات المستخدم التي لم تُحفظ بعد
   function rebase(state, d, skip) {
     // ما لا يعرفه الخادم بعد يعود إلى أصله أولًا، حتى يبقى تعديل المستخدم عليه ظاهرًا كتعديل فيُعاد حفظه
@@ -132,7 +141,7 @@
     for (const k in d || {}) {
       const e = d[k], acc = H.vars[k]; if (!acc) continue; const v = acc[0]();
       const same = (a, b) => canon(a === undefined ? null : a) === canon(b === undefined ? null : b);
-      if (e.t === 'a') { const S = Array.isArray(SRV[k]) ? SRV[k] : []; e.up.forEach(([o, x, h]) => { const s = S.find(y => String(y.id) === String(x.id)); if ((skip && skip.has(k + ':' + x.id)) || (o !== null && !same(o, s))) { if (POL[k].c !== 'log') lost.push(x.title || x.n || x.t || (POL[k] || {}).l || ''); return; } if (POL[k].c === 'log' && skip && skip.has('tasks:' + (x.task || x.t))) return; const i = v.findIndex(y => String(y.id) === String(x.id)); if (i >= 0) v[i] = CL(x); else h === 'h' ? v.unshift(CL(x)) : v.push(CL(x)); }); e.del.forEach(o => { const i = v.findIndex(y => String(y.id) === String(o.id)); if (i >= 0 && !(skip && skip.has(k + ':' + o.id)) && same(o, S.find(y => String(y.id) === String(o.id)))) v.splice(i, 1); }); }
+      if (e.t === 'a') { const S = Array.isArray(SRV[k]) ? SRV[k] : []; e.up.forEach(([o, x, h]) => { const s = S.find(y => String(y.id) === String(x.id)); const mg = mine113(k, o, x, s); if (mg) { const i = v.findIndex(y => String(y.id) === String(x.id)); if (i >= 0) v[i] = mg; return; } if ((skip && skip.has(k + ':' + x.id)) || (o !== null && !same(o, s))) { if (POL[k].c !== 'log') lost.push(x.title || x.n || x.t || (POL[k] || {}).l || ''); return; } if (POL[k].c === 'log' && skip && skip.has('tasks:' + (x.task || x.t))) return; const i = v.findIndex(y => String(y.id) === String(x.id)); if (i >= 0) v[i] = CL(x); else h === 'h' ? v.unshift(CL(x)) : v.push(CL(x)); }); e.del.forEach(o => { const i = v.findIndex(y => String(y.id) === String(o.id)); if (i >= 0 && !(skip && skip.has(k + ':' + o.id)) && same(o, S.find(y => String(y.id) === String(o.id)))) v.splice(i, 1); }); }
       else if (e.t === 'm') { const S = SRV[k] || {}; for (const i in e.up) { if ((skip && skip.has(k + ':' + i)) || (!same(e.up[i][0], S[i]))) lost.push((POL[k] || {}).l || ''); else v[i] = CL(e.up[i][1]); } for (const i in e.del) if (same(e.del[i], S[i])) delete v[i]; }
       else if (e.t === 'p') { const S = SRV[k] || []; e.up.forEach(([o, x, i]) => { if (same(o, S[i])) v[i] = CL(x); else lost.push((POL[k] || {}).l || ''); }); }
       else if (e.t === 'l') { e.h.slice().reverse().forEach(x => v.unshift(CL(x))); e.a.forEach(x => v.push(CL(x))); }
@@ -168,6 +177,10 @@
     busy = false;
     if (error) { if (/OLD/.test(error.message)) { const r = await sb.rpc('isnad_p_load'); if (r.error) { location.reload(); return; } P2 = false; VERS = r.data.vers || {}; rebase(r.data.state, d); H.render(); schedule(); return; } if (isLost(error)) return relogin(); dot('err'); H.toast && H.toast('تعذّر الحفظ: ' + (error.message || '') + '. تعديلك باقٍ في الصفحة، ويُعاد حفظه بعد قليل.'); setTimeout(schedule, 8000); return; }
     if (data.sandbox) { commit(d, at); dot('ok'); return; }
+    if (data.denied && (depth || 0) < 4 && data.denied.every(c => c.k === 'tasks') && d.tasks && d.tasks.t === 'a' && d.tasks.up.some(([o, x]) => !data.denied.some(c => String(c.id) === String(x.id)) && (!o || o.st !== x.st || J(o.log) !== J(x.log)))) {
+      // مهمة لا يملك الحساب تعديلها لا تُسقط معها ما يملكه: تُستبعد وحدها ويُحفظ الباقي
+      VERS = data.vers || VERS; meta(data); rebase(data.state, d, new Set(data.denied.map(c => c.k + ':' + c.id))); H.render(); return save2((depth || 0) + 1);
+    }
     if (data.denied) {
       VERS = data.vers || VERS; meta(data); rebase(data.state, null); H.render(); dot('ok');
       const x = data.denied[0]; H.toast && H.toast('لم يُحفظ «' + (x.t || '') + '»: ' + x.why); return;
@@ -237,6 +250,10 @@
       return;
     }
     VERS = data.vers || VERS;
+    if (data.denied && (depth || 0) < 4 && data.denied.every(c => c.k === 'tasks') && d.tasks && d.tasks.t === 'a' && d.tasks.up.some(([o, x]) => !data.denied.some(c => String(c.id) === String(x.id)) && (!o || o.st !== x.st || J(o.log) !== J(x.log)))) {
+      // مهمة لا يملك الحساب تعديلها لا تُسقط معها ما يملكه: تُستبعد وحدها ويُحفظ الباقي
+      VERS = data.vers || VERS; meta(data); rebase(data.state, d, new Set(data.denied.map(c => c.k + ':' + c.id))); H.render(); return save2((depth || 0) + 1);
+    }
     if (data.denied) {
       // منع الخادم تغييرًا لا يملكه صاحب الحساب: تعود البيانات إلى نسختها الصحيحة
       applyState(data.state); LAST = snapAll(); H.render(); dot('ok');
@@ -278,7 +295,7 @@
 
 
   // ===== الملفات: تُرفع فعلًا إلى مخزن خاص، وتصير أسماؤها روابط تفتحها =====
-  let FILES = [], UID = null, linking = false;
+  let FILES = [], UID = null, linking = false; window.__files113 = id => FILES.filter(f => f.ctx === id && f.del).map(f => ({ name: f.name, size: f.size }));
   const isAttach = i => i.id === 'dF' || i.hasAttribute('data-fp') || i.hasAttribute('data-mtf') || /^kef-/.test(i.id);
   async function loadFiles() { const r = await sb.rpc('isnad_pf_list'); if (!r.error) { FILES = r.data || []; linkSoon(); } }
   document.addEventListener('change', async e => {
@@ -288,7 +305,9 @@
     const ctx = (dlg && dlg.open && dlg.dataset.id) ? dlg.dataset.id : (inp.dataset.mtf || location.hash.slice(1) || '');
     for (const f of [...inp.files]) {
       if (f.size > 25 * 1024 * 1024) { H.toast && H.toast('الملف أكبر من ٢٥ م.ب: ' + f.name); continue; }
+      if (!f.size) { H.toast && H.toast('الملف فارغ: ' + f.name); continue; }
       const ext = (f.name.match(/\.[A-Za-z0-9]{1,8}$/) || [''])[0].toLowerCase();
+      if (/^\.(exe|bat|cmd|com|msi|scr|js|vbs|ps1|jar|sh|html?|svg)$/.test(ext) || (inp.accept && !inp.accept.split(',').some(q => (q = q.trim().toLowerCase()) === ext || (q === 'image/*' && /^\.(png|jpe?g|gif|webp|heic|heif|bmp|tiff?)$/.test(ext))))) { H.toast && H.toast('نوع الملف غير مقبول: ' + f.name); continue; }
       const path = UID + '/' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + ext;
       dot('saving');
       const up = await sb.storage.from('isnad-proto').upload(path, f, { contentType: f.type || undefined, upsert: false });
@@ -344,6 +363,7 @@
     await sb.storage.from('isnad-proto').remove([f.path]);
     FILES = FILES.filter(y => y.path !== f.path); const t = (H.vars.tasks[0]() || []).find(y => y.id === f.ctx);
     if (t) { if (t.file === f.name) t.file = null; if (Array.isArray(t.files)) t.files = t.files.filter(y => (y && y.n || y) !== f.name); (t.log = t.log || []).push({ w: H.getMe(), a: 'حذف المرفق: ' + f.name, at: new Date().toISOString().slice(0, 10) }); }
+    window.dispatchEvent(new CustomEvent('isnad-filedel', { detail: { name: f.name, ctx: f.ctx } }));
     H.toast && H.toast('حُذف المرفق'); H.render(); schedule();
   }, true);
 
