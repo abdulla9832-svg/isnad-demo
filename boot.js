@@ -108,6 +108,7 @@
   }
   // جزء لا يملك الحساب حفظه: يعود إلى أصله، ويُقال ذلك لصاحبه
   function lockBack(k, cur, base) {
+    if (k === 'EXMAP') { LAST[k] = J(cur); return; } // مطابقة أسماء تلقائية وليست تعديلًا من العضو
     if (k === 'COUNCIL' && base && J({ ...cur, dep: 0 }) === J({ ...base, dep: 0 })) { LAST[k] = J(cur); return; }
     if (base === undefined) { LAST[k] = J(cur); return; }
     const l = (POL[k] || {}).l; if (l && Date.now() - lastClick < 2500) { setVar(k, base); H.render(); H.toast && H.toast('«' + l + ((POL[k] || {}).off ? '» موقوف إلى أن تكتمل حمايته، ولم يُحفظ تغييرك.' : '» للاطلاع الآن. يعدّلها العميد أو مدير المنصة، ولم يُحفظ تغييرك.')); } else LAST[k] = J(cur);
